@@ -1,0 +1,78 @@
+Hitbox.lua local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "HitBox V8 - Blox Fruits",
+    LoadingTitle = "HitBox Multi-Feature",
+    LoadingSubtitle = "by HitBox Team",
+    ConfigurationSaving = { Enabled = true, FolderName = "HitBoxConfig" }
+})
+
+local Tab = Window:CreateTab("M1 Combat", nil)
+
+-- Biến lưu cài đặt
+local GetHitboxSettings = { Enabled = false, Range = 80 }
+
+-- Hàm xử lý Box hiện lên đầu quái
+local function CreateHighlight(target)
+    if not target:FindFirstChild("HitBoxHighlight") then
+        local box = Instance.new("BoxHandleAdornment", target)
+        box.Name = "HitBoxHighlight"
+        box.Size = Vector3.new(4, 6, 4)
+        box.Color3 = Color3.fromRGB(255, 255, 255)
+        box.Transparency = 0.5
+        box.AlwaysOnTop = true
+        box.Adornee = target
+    end
+end
+
+-- Toggle M1
+Tab:CreateToggle({
+    Name = "Auto M1 Attack",
+    CurrentValue = false,
+    Callback = function(Value)
+        GetHitboxSettings.Enabled = Value
+    end,
+})
+
+-- Slider chỉnh vùng
+Tab:CreateSlider({
+    Name = "Attack Range",
+    Range = {0, 80},
+    Increment = 1,
+    CurrentValue = 80,
+    Callback = function(Value)
+        GetHitboxSettings.Range = Value
+    end,
+})
+
+-- Vòng lặp xử lý logic
+game:GetService("RunService").Heartbeat:Connect(function()
+    if GetHitboxSettings.Enabled then
+        local lp = game.Players.LocalPlayer
+        local char = lp.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            for _, v in pairs(workspace.Enemies:GetChildren()) do -- Blox Fruits thường để quái ở đây
+                if v:FindFirstChild("HumanoidRootPart") and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+                    local dist = (char.HumanoidRootPart.Position - v.HumanoidRootPart.Position).Magnitude
+                    if dist <= GetHitboxSettings.Range then
+                        -- Hiển thị khối trắng
+                        CreateHighlight(v.HumanoidRootPart)
+                        
+                        -- Tự động đánh liên tục
+                        local tool = char:FindFirstChildOfClass("Tool")
+                        if tool then
+                            tool:Activate()
+                        end
+                    else
+                        -- Xóa khối khi quái xa
+                        if v.HumanoidRootPart:FindFirstChild("HitBoxHighlight") then
+                            v.HumanoidRootPart.HitBoxHighlight:Destroy()
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+Rayfield:LoadConfiguration()
